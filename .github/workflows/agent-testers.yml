@@ -152,10 +152,8 @@ jobs:
         if: inputs.source_repo != ''
         env: { APP_ENV: "${{ secrets.APP_ENV }}", APP_DIR: "src/${{ inputs.app_dir }}" }
         run: |
-          printf '%s
-' "$APP_ENV" > "$APP_DIR/.env"
-          printf '%s
-' "$APP_ENV" | grep -E '^[A-Z0-9_]+=' >> "$GITHUB_ENV"
+          printf '%s\n' "$APP_ENV" > "$APP_DIR/.env"
+          printf '%s\n' "$APP_ENV" | grep -E '^[A-Z0-9_]+=' >> "$GITHUB_ENV"
           echo "SENTRY_DISABLE_AUTO_UPLOAD=true" >> "$GITHUB_ENV"
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
@@ -226,10 +224,8 @@ jobs:
         if: inputs.source_repo != ''
         env: { APP_ENV: "${{ secrets.APP_ENV }}", APP_DIR: "src/${{ inputs.app_dir }}" }
         run: |
-          printf '%s
-' "$APP_ENV" > "$APP_DIR/.env"
-          printf '%s
-' "$APP_ENV" | grep -E '^[A-Z0-9_]+=' >> "$GITHUB_ENV"
+          printf '%s\n' "$APP_ENV" > "$APP_DIR/.env"
+          printf '%s\n' "$APP_ENV" | grep -E '^[A-Z0-9_]+=' >> "$GITHUB_ENV"
           echo "SENTRY_DISABLE_AUTO_UPLOAD=true" >> "$GITHUB_ENV"
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
@@ -355,9 +351,7 @@ jobs:
         run: |
           [ -n "$TESTER_PASSWORD" ] || exit 0
           mkdir -p "results/$PERSONA"
-          printf 'Email: grabsty-tester-%s@example.com
-Password: %s
-' "$PERSONA" "$TESTER_PASSWORD" > "results/$PERSONA/account.md"
+          printf 'Email: grabsty-tester-%s@example.com\nPassword: %s\n' "$PERSONA" "$TESTER_PASSWORD" > "results/$PERSONA/account.md"
 
       - name: Emulator + agent
         uses: reactivecircus/android-emulator-runner@v2
@@ -496,9 +490,7 @@ Password: %s
         run: |
           [ -n "$TESTER_PASSWORD" ] || exit 0
           mkdir -p "results/$PERSONA"
-          printf 'Email: grabsty-tester-%s@example.com
-Password: %s
-' "$PERSONA" "$TESTER_PASSWORD" > "results/$PERSONA/account.md"
+          printf 'Email: grabsty-tester-%s@example.com\nPassword: %s\n' "$PERSONA" "$TESTER_PASSWORD" > "results/$PERSONA/account.md"
 
       - name: Agent
         env:
