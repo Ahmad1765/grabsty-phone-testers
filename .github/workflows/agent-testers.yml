@@ -142,8 +142,21 @@ jobs:
           repository: ${{ inputs.source_repo }}
           ref: ${{ inputs.ref }}
           token: ${{ secrets.SOURCE_REPO_TOKEN || github.token }}   # the secret only for a private app repo
+          ssh-key: ${{ secrets.SOURCE_REPO_SSH_KEY }}   # read-only deploy key on the private app repo
           path: src
           persist-credentials: false
+      # Grabsty: the app's public build settings (Supabase URL + anon key, Google client ids) come
+      # from the APP_ENV secret, so they stay out of the public run inputs. No Sentry/PostHog keys:
+      # test traffic stays out of production analytics.
+      - name: App build env (APP_ENV secret)
+        if: inputs.source_repo != ''
+        env: { APP_ENV: "${{ secrets.APP_ENV }}", APP_DIR: "src/${{ inputs.app_dir }}" }
+        run: |
+          printf '%s
+' "$APP_ENV" > "$APP_DIR/.env"
+          printf '%s
+' "$APP_ENV" | grep -E '^[A-Z0-9_]+=' >> "$GITHUB_ENV"
+          echo "SENTRY_DISABLE_AUTO_UPLOAD=true" >> "$GITHUB_ENV"
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
       - uses: actions/setup-java@v4
@@ -203,8 +216,21 @@ jobs:
           repository: ${{ inputs.source_repo }}
           ref: ${{ inputs.ref }}
           token: ${{ secrets.SOURCE_REPO_TOKEN || github.token }}   # the secret only for a private app repo
+          ssh-key: ${{ secrets.SOURCE_REPO_SSH_KEY }}   # read-only deploy key on the private app repo
           path: src
           persist-credentials: false
+      # Grabsty: the app's public build settings (Supabase URL + anon key, Google client ids) come
+      # from the APP_ENV secret, so they stay out of the public run inputs. No Sentry/PostHog keys:
+      # test traffic stays out of production analytics.
+      - name: App build env (APP_ENV secret)
+        if: inputs.source_repo != ''
+        env: { APP_ENV: "${{ secrets.APP_ENV }}", APP_DIR: "src/${{ inputs.app_dir }}" }
+        run: |
+          printf '%s
+' "$APP_ENV" > "$APP_DIR/.env"
+          printf '%s
+' "$APP_ENV" | grep -E '^[A-Z0-9_]+=' >> "$GITHUB_ENV"
+          echo "SENTRY_DISABLE_AUTO_UPLOAD=true" >> "$GITHUB_ENV"
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
       - uses: actions/setup-java@v4   # Kotlin Multiplatform builds call Gradle from Xcode
@@ -321,6 +347,17 @@ jobs:
           sudo groupadd -f noinet && sudo usermod -aG noinet "$USER"
           sudo iptables -I OUTPUT -m owner --gid-owner noinet ! -o lo -j REJECT
           sudo ip6tables -I OUTPUT -m owner --gid-owner noinet ! -o lo -j REJECT
+
+      # Grabsty: a throwaway confirmed account per persona, deleted after the run.
+      # Written into results/ (encrypted), the only place the agent may read it.
+      - name: Tester account (TESTER_PASSWORD secret)
+        env: { TESTER_PASSWORD: "${{ secrets.TESTER_PASSWORD }}", PERSONA: "${{ matrix.persona }}" }
+        run: |
+          [ -n "$TESTER_PASSWORD" ] || exit 0
+          mkdir -p "results/$PERSONA"
+          printf 'Email: grabsty-tester-%s@example.com
+Password: %s
+' "$PERSONA" "$TESTER_PASSWORD" > "results/$PERSONA/account.md"
 
       - name: Emulator + agent
         uses: reactivecircus/android-emulator-runner@v2
@@ -451,6 +488,17 @@ jobs:
           BUG_REPORT: ${{ inputs.bug_report }}
           GH_TOKEN: ${{ secrets.SOURCE_REPO_TOKEN || github.token }}
         run: bash scripts/bug_report.sh
+
+      # Grabsty: a throwaway confirmed account per persona, deleted after the run.
+      # Written into results/ (encrypted), the only place the agent may read it.
+      - name: Tester account (TESTER_PASSWORD secret)
+        env: { TESTER_PASSWORD: "${{ secrets.TESTER_PASSWORD }}", PERSONA: "${{ matrix.persona }}" }
+        run: |
+          [ -n "$TESTER_PASSWORD" ] || exit 0
+          mkdir -p "results/$PERSONA"
+          printf 'Email: grabsty-tester-%s@example.com
+Password: %s
+' "$PERSONA" "$TESTER_PASSWORD" > "results/$PERSONA/account.md"
 
       - name: Agent
         env:
