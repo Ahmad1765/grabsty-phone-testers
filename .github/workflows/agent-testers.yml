@@ -135,16 +135,18 @@ jobs:
       apk_sha256: ${{ steps.built.outputs.apk_sha256 }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
+      # Grabsty: a plain clone with the read-only deploy key. actions/checkout fails on the app
+      # repo's stray `unslop` gitlink while removing credentials. The key file is deleted at once.
+      - name: App source (deploy key)
         id: app_source
         if: inputs.source_repo != ''
-        with:
-          repository: ${{ inputs.source_repo }}
-          ref: ${{ inputs.ref }}
-          token: ${{ secrets.SOURCE_REPO_TOKEN || github.token }}   # the secret only for a private app repo
-          ssh-key: ${{ secrets.SOURCE_REPO_SSH_KEY }}   # read-only deploy key on the private app repo
-          path: src
-          persist-credentials: false
+        env: { KEY: "${{ secrets.SOURCE_REPO_SSH_KEY }}", REPO: "${{ inputs.source_repo }}", REF: "${{ inputs.ref }}" }
+        run: |
+          K="$RUNNER_TEMP/deploy_key"; (umask 077; printf '%s\n' "$KEY" > "$K")
+          export GIT_SSH_COMMAND="ssh -i $K -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+          rc=0; git clone -q --depth 1 ${REF:+--branch "$REF"} "git@github.com:$REPO.git" src || rc=$?
+          rm -f "$K"; [ "$rc" = 0 ] || exit "$rc"
+          echo "commit=$(git -C src rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       # Grabsty: the app's public build settings (Supabase URL + anon key, Google client ids) come
       # from the APP_ENV secret, so they stay out of the public run inputs. No Sentry/PostHog keys:
       # test traffic stays out of production analytics.
@@ -208,15 +210,18 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
+      # Grabsty: a plain clone with the read-only deploy key. actions/checkout fails on the app
+      # repo's stray `unslop` gitlink while removing credentials. The key file is deleted at once.
+      - name: App source (deploy key)
+        id: app_source
         if: inputs.source_repo != ''
-        with:
-          repository: ${{ inputs.source_repo }}
-          ref: ${{ inputs.ref }}
-          token: ${{ secrets.SOURCE_REPO_TOKEN || github.token }}   # the secret only for a private app repo
-          ssh-key: ${{ secrets.SOURCE_REPO_SSH_KEY }}   # read-only deploy key on the private app repo
-          path: src
-          persist-credentials: false
+        env: { KEY: "${{ secrets.SOURCE_REPO_SSH_KEY }}", REPO: "${{ inputs.source_repo }}", REF: "${{ inputs.ref }}" }
+        run: |
+          K="$RUNNER_TEMP/deploy_key"; (umask 077; printf '%s\n' "$KEY" > "$K")
+          export GIT_SSH_COMMAND="ssh -i $K -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+          rc=0; git clone -q --depth 1 ${REF:+--branch "$REF"} "git@github.com:$REPO.git" src || rc=$?
+          rm -f "$K"; [ "$rc" = 0 ] || exit "$rc"
+          echo "commit=$(git -C src rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       # Grabsty: the app's public build settings (Supabase URL + anon key, Google client ids) come
       # from the APP_ENV secret, so they stay out of the public run inputs. No Sentry/PostHog keys:
       # test traffic stays out of production analytics.
