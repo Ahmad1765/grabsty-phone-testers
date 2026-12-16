@@ -25,9 +25,12 @@ d=json.load(sys.stdin);d=d.get('workspace') or d.get('project');sc=d['schemes']
 base=os.path.splitext(os.path.basename(sys.argv[1]))[0]
 print(base if base in sc else sc[0])" "$c")}
   echo "Scheme: $s"
+  # Ad hoc signing ("Sign to Run Locally"), not CODE_SIGNING_ALLOWED=NO: an unsigned app has no
+  # entitlements, so the simulator's Keychain refuses every write (errSecMissingEntitlement) and
+  # apps that keep their session there (expo-secure-store) can never stay signed in.
   q xcodebuild "$@" -scheme "$s" -configuration "${IOS_CONFIGURATION:-Release}" -sdk iphonesimulator \
     -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" \
-    EXCLUDED_ARCHS=x86_64 ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO ${BUILD_ARGV[@]+"${BUILD_ARGV[@]}"} build || fail
+    EXCLUDED_ARCHS=x86_64 ONLY_ACTIVE_ARCH=YES     CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER=     ${BUILD_ARGV[@]+"${BUILD_ARGV[@]}"} build || fail
   OUT=$(find "$RUNNER_TEMP/dd/Build/Products" -maxdepth 2 -path '*iphonesimulator/*.app' -not -name '*Tests*' | head -1)
 }
 
