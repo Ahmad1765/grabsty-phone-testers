@@ -152,7 +152,8 @@ jobs:
       # test traffic stays out of production analytics.
       - name: App build env (APP_ENV secret)
         if: inputs.source_repo != ''
-        env: { APP_ENV: "${{ secrets.APP_ENV }}", APP_DIR: "src/${{ inputs.app_dir }}" }
+        # Briefs under briefs/staging/ build against the grabsty-staging test backend instead of live.
+        env: { APP_ENV: "${{ startsWith(inputs.brief, 'briefs/staging/') && secrets.APP_ENV_STAGING || secrets.APP_ENV }}", APP_DIR: "src/${{ inputs.app_dir }}" }
         run: |
           printf '%s\n' "$APP_ENV" > "$APP_DIR/.env"
           printf '%s\n' "$APP_ENV" | grep -E '^[A-Z0-9_]+=' >> "$GITHUB_ENV"
@@ -227,7 +228,8 @@ jobs:
       # test traffic stays out of production analytics.
       - name: App build env (APP_ENV secret)
         if: inputs.source_repo != ''
-        env: { APP_ENV: "${{ secrets.APP_ENV }}", APP_DIR: "src/${{ inputs.app_dir }}" }
+        # Briefs under briefs/staging/ build against the grabsty-staging test backend instead of live.
+        env: { APP_ENV: "${{ startsWith(inputs.brief, 'briefs/staging/') && secrets.APP_ENV_STAGING || secrets.APP_ENV }}", APP_DIR: "src/${{ inputs.app_dir }}" }
         run: |
           printf '%s\n' "$APP_ENV" > "$APP_DIR/.env"
           printf '%s\n' "$APP_ENV" | grep -E '^[A-Z0-9_]+=' >> "$GITHUB_ENV"
@@ -352,7 +354,7 @@ jobs:
       # Grabsty: a throwaway confirmed account per persona, deleted after the run.
       # Written into results/ (encrypted), the only place the agent may read it.
       - name: Tester account (TESTER_PASSWORD secret)
-        env: { TESTER_PASSWORD: "${{ secrets.TESTER_PASSWORD }}", PERSONA: "${{ matrix.persona }}" }
+        env: { TESTER_PASSWORD: "${{ startsWith(inputs.brief, 'briefs/staging/') && secrets.TESTER_PASSWORD_STAGING || secrets.TESTER_PASSWORD }}", PERSONA: "${{ matrix.persona }}" }
         run: |
           [ -n "$TESTER_PASSWORD" ] || exit 0
           mkdir -p "results/$PERSONA"
@@ -488,6 +490,8 @@ jobs:
             d com.apple.Preferences $k -bool YES; d com.apple.keyboard.preferences $k -bool YES
           done
           xcrun simctl shutdown "$UDID" && xcrun simctl boot "$UDID" && xcrun simctl bootstatus "$UDID" -b >/dev/null
+          # Made-up product photos in the Photos app, for the Sell form (assets/test-photos)
+          xcrun simctl addmedia "$UDID" assets/test-photos/*.jpg || true
 
       - name: Bug report to reproduce
         if: inputs.bug_report != ''
@@ -499,7 +503,7 @@ jobs:
       # Grabsty: a throwaway confirmed account per persona, deleted after the run.
       # Written into results/ (encrypted), the only place the agent may read it.
       - name: Tester account (TESTER_PASSWORD secret)
-        env: { TESTER_PASSWORD: "${{ secrets.TESTER_PASSWORD }}", PERSONA: "${{ matrix.persona }}" }
+        env: { TESTER_PASSWORD: "${{ startsWith(inputs.brief, 'briefs/staging/') && secrets.TESTER_PASSWORD_STAGING || secrets.TESTER_PASSWORD }}", PERSONA: "${{ matrix.persona }}" }
         run: |
           [ -n "$TESTER_PASSWORD" ] || exit 0
           mkdir -p "results/$PERSONA"
