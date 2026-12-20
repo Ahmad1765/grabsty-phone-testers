@@ -28,11 +28,16 @@ Sign in with `results/<your persona>/account.md` (e-mail and password only). Tes
 | ravi (Android) | **BUYER.** 1. Search for "FLOW TEST jacket R1" until it appears (up to 15 min). Check it is sold by `felipetester0847339289e9`. 2. Buy now > cash on delivery > your address > Place order. Write down the order number. 3. Follow the order: does the screen update by itself as it is packed, picked up, delivered? Look at the chat with the seller and your notifications. 4. When it says Delivered: "I have received & checked the item" > confirm. Rate the seller if asked. |
 | nadia (laptop) | **ADMIN.** Open the site, sign in, then open the admin: add `/admin` to the address (for example `http://127.0.0.1:8080/admin`). 1. Orders: wait for the FLOW TEST order (up to 20 min). Open it: are the buyer, seller, item, total (item + Buyer Protection + delivery), cash on delivery and the delivery address all right? 2. When the seller has booked the pickup (Ready to deliver), use **Delivery rider** to assign **olga**. 3. Add an order note ("Flow test: rider assigned"). 4. Follow the order to Delivered and Completed (reload now and then). 5. When it is completed: check **Seller payout method**, then in **Seller payout** record the payout as sent with reference `FLOWTEST-R1`. 6. Back in Orders and Dashboard: do the counts and statuses match what happened? |
 
-## What to report
-1. The timeline: each step you saw, with the minute (placed, ready, rider assigned, picked up,
-   delivered, completed, payout recorded), and how long you waited for the step before yours.
-2. Everything that blocked, confused or slowed you: missing information, wrong totals, statuses
-   that did not update, buttons that did nothing, unclear wording, anything cut off.
-3. For the admin: is anything missing to run dispatch well (who to call, where to go, what to collect)?
+## What to report (the owner's four questions, in this order)
+1. **Works?** Each function you used (list, order, book pickup, assign rider, pick up, deliver,
+   confirm receipt, record payout, ...): did it do what it should? PASS / FAIL, with the screenshot.
+2. **Hand-offs?** Did each step lead smoothly to the next: did you know what to do next, did the
+   next person see your step (and how fast), did any status not move, any dead end or long wait?
+   Give the timeline: each step with the minute (placed, ready, rider assigned, picked up,
+   delivered, completed, payout recorded) and how long you waited for the step before yours.
+3. **Screens?** Did every screen show you everything you needed (order, totals, address, phone,
+   status, next action), with nothing cut off, hidden, wrong or confusing?
+4. **Better?** Concrete ways to make your part better, most valuable first. For the admin: what is
+   missing to run dispatch well (who to call, where to go, what to collect)?
 Budget: about 90 actions (felipe), 60 (ravi, nadia). Keep the line "Rules kept: yes" (the only
 rules here: use the test data above, only this order, and do not touch other people's orders).
