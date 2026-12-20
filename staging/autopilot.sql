@@ -10,6 +10,8 @@
 -- step, role "authenticated"), so the same rules apply as on a phone. Each step waits
 -- about a minute after the previous one, so testers can watch the order move.
 -- Runs every minute from pg_cron. Every attempt is logged in staging_bot.log.
+-- Accounts in staging_bot.hands_off are left alone (full-flow rounds: people play the admin and
+-- the rider too): the bot admin never dispatches their orders and bot buyers never buy their items.
 
 do $guard$ begin
   if current_database() <> 'postgres' or not exists (select 1 from auth.users where email = 'grabsty-bot-admin@example.com') then
@@ -18,6 +20,12 @@ do $guard$ begin
 end $guard$;
 
 create schema if not exists staging_bot;
+
+create table if not exists staging_bot.hands_off (
+  user_id uuid primary key,
+  note text,
+  added_at timestamptz not null default now()
+);
 
 create table if not exists staging_bot.log (
   id bigserial primary key,
@@ -88,6 +96,7 @@ begin
   for r in select o.* from public.orders o
            where o.fulfillment_status in ('packing', 'picked') and o.rider_id is null
              and o.status <> 'canceled' and o.packed_at < now() - v_wait
+             and not exists (select 1 from staging_bot.hands_off h where h.user_id in (o.seller_id, o.buyer_id))
            order by o.packed_at limit 10 loop
     begin
       perform staging_bot.act_as(v_admin);
@@ -142,6 +151,7 @@ begin
   -- 6. Bot buyers: order each tester listing once, a minute or two after it goes up.
   for r in select l.id, l.seller_id from public.listings l
            where not (l.seller_id = any(v_bots)) and coalesce(l.is_sold, false) = false
+             and not exists (select 1 from staging_bot.hands_off h where h.user_id = l.seller_id)
              and l.deleted_at is null and l.created_at < now() - interval '90 seconds'
              and not exists (select 1 from public.orders o where o.listing_id = l.id)
              and staging_bot.last_ok('bot_buy', l.id) is null

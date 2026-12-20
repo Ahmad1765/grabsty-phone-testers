@@ -214,5 +214,14 @@
     "locale": "en-IN",
     "geo": [31.5204, 74.3587],
     "device": {"name": "Galaxy S24, Chrome (Chromium)", "emulate": "Galaxy S24", "theme": "light", "increase_contrast": true}
+  },
+  {
+    "id": "nadia",
+    "platform": "web",
+    "profile": "Grabsty operations lead, 31, runs dispatch from a laptop in Lahore: assigns riders, follows every order to the end, answers sellers about payouts. Careful, notices wrong numbers.",
+    "goal": "Move every new order from placed to completed without delay, and keep the order records and payouts right.",
+    "locale": "en-GB",
+    "geo": [31.5204, 74.3587],
+    "device": {"name": "Laptop, Chrome (Chromium)", "emulate": "Desktop Chrome", "theme": "light"}
   }
 ]

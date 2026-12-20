@@ -583,6 +583,44 @@ jobs:
           GH_TOKEN: ${{ secrets.SOURCE_REPO_TOKEN || github.token }}
         run: bash scripts/bug_report.sh
 
+      # Grabsty full-flow rounds: the web personas (the admin works on a laptop) use a STAGING
+      # build of the web app, built here from source with APP_ENV_STAGING and served inside this
+      # runner at web_url (http://127.0.0.1:<port>). Never the live site; nothing is deployed.
+      - name: App source (deploy key) for a local staging web build
+        if: inputs.source_repo != '' && startsWith(inputs.web_url, 'http://127.0.0.1')
+        env: { KEY: "${{ secrets.SOURCE_REPO_SSH_KEY }}", REPO: "${{ inputs.source_repo }}", REF: "${{ inputs.ref }}" }
+        run: |
+          K="$RUNNER_TEMP/deploy_key"; (umask 077; printf '%s\n' "$KEY" > "$K")
+          export GIT_SSH_COMMAND="ssh -i $K -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+          rc=0; git clone -q --depth 1 ${REF:+--branch "$REF"} "git@github.com:$REPO.git" src || rc=$?
+          rm -f "$K"; [ "$rc" = 0 ] || exit "$rc"
+      - uses: actions/setup-node@v4
+        if: inputs.source_repo != '' && startsWith(inputs.web_url, 'http://127.0.0.1')
+        with: { node-version: 20 }
+      - name: Staging web build, served locally
+        if: inputs.source_repo != '' && startsWith(inputs.web_url, 'http://127.0.0.1')
+        env: { APP_ENV: "${{ secrets.APP_ENV_STAGING }}", APP_DIR: "src/${{ inputs.app_dir }}", WEB_URL: "${{ inputs.web_url }}" }
+        run: |
+          printf '%s\n' "$APP_ENV" | sed '1s/^\xEF\xBB\xBF//' > "$APP_DIR/.env"
+          set -a; . "$APP_DIR/.env"; set +a
+          ( cd "$APP_DIR" && npm ci --no-audit --no-fund --loglevel=error > /dev/null \
+            && npx expo export -p web --clear --output-dir "$RUNNER_TEMP/web-dist" > "$RUNNER_TEMP/web-build.log" 2>&1 ) \
+            || { tail -30 "$RUNNER_TEMP/web-build.log"; exit 1; }
+          # The bundle must talk to the backend APP_ENV_STAGING names (Metro can keep an old one).
+          host="${EXPO_PUBLIC_SUPABASE_URL#https://}"; host="${host%%/*}"
+          grep -lq "$host" "$RUNNER_TEMP"/web-dist/_expo/static/js/web/*.js || { echo "::error::web build is not on the staging backend"; exit 1; }
+          port="${WEB_URL##*:}"; port="${port%%/*}"
+          nohup npx --yes serve -s "$RUNNER_TEMP/web-dist" -l "$port" > "$RUNNER_TEMP/serve.log" 2>&1 &
+          for i in $(seq 1 30); do curl -fs -o /dev/null "$WEB_URL" && break; sleep 2; done
+          curl -fs -o /dev/null "$WEB_URL" || { cat "$RUNNER_TEMP/serve.log"; exit 1; }
+      - name: Tester account (TESTER_PASSWORD secret)
+        if: inputs.source_repo != ''
+        env: { TESTER_PASSWORD: "${{ secrets.TESTER_PASSWORD_STAGING }}", PERSONA: "${{ matrix.persona }}" }
+        run: |
+          [ -n "$TESTER_PASSWORD" ] || exit 0
+          mkdir -p "results/$PERSONA"
+          printf 'Email: grabsty-tester-%s@example.com\nPassword: %s\n' "$PERSONA" "${TESTER_PASSWORD#$'\xEF\xBB\xBF'}" > "results/$PERSONA/account.md"
+
       # Hosts of block_hosts are blocked inside the browser (scripts/web/browser.py):
       # the tester is told where a link to one of them would have gone.
       - name: Browser + agent
