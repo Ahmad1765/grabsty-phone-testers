@@ -358,7 +358,8 @@ jobs:
         run: |
           [ -n "$TESTER_PASSWORD" ] || exit 0
           mkdir -p "results/$PERSONA"
-          printf 'Email: grabsty-tester-%s@example.com\nPassword: %s\n' "$PERSONA" "$TESTER_PASSWORD" > "results/$PERSONA/account.md"
+          # The secret was saved with a UTF-8 BOM in front; every tester had to strip it by hand.
+          printf 'Email: grabsty-tester-%s@example.com\nPassword: %s\n' "$PERSONA" "${TESTER_PASSWORD#$'\xEF\xBB\xBF'}" > "results/$PERSONA/account.md"
 
       - name: Emulator + agent
         uses: reactivecircus/android-emulator-runner@v2
@@ -507,7 +508,8 @@ jobs:
         run: |
           [ -n "$TESTER_PASSWORD" ] || exit 0
           mkdir -p "results/$PERSONA"
-          printf 'Email: grabsty-tester-%s@example.com\nPassword: %s\n' "$PERSONA" "$TESTER_PASSWORD" > "results/$PERSONA/account.md"
+          # The secret was saved with a UTF-8 BOM in front; every tester had to strip it by hand.
+          printf 'Email: grabsty-tester-%s@example.com\nPassword: %s\n' "$PERSONA" "${TESTER_PASSWORD#$'\xEF\xBB\xBF'}" > "results/$PERSONA/account.md"
 
       - name: Agent
         env:
