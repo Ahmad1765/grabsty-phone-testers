@@ -76,6 +76,8 @@ class Browser:
 
     def __init__(self, pw, env):
         device = dict(pw.devices[env.get("WEB_DEVICE", "iPhone 15")])
+        # Laptop personas ("Desktop Chrome") have no touch screen: tap/press/swipe use the mouse.
+        self.has_touch = bool(device.get("has_touch"))
         self.engine = device.pop("default_browser_type")
         self.hosts = env.get("BLOCK_HOSTS", "").split()
         self.home = (urlsplit(env["WEB_URL"]).hostname or "").lower()
@@ -216,16 +218,21 @@ class Browser:
 
     def cmd_tap(self, a):
         x, y = numbers(a[:2])
-        self.page.touchscreen.tap(*self.to_input(x, y))
+        if self.has_touch:
+            self.page.touchscreen.tap(*self.to_input(x, y))
+        else:
+            self.page.mouse.click(*self.to_input(x, y))
 
     def cmd_long_press(self, a):
         x, y = numbers(a[:2])
-        (self.touch if self.engine == "chromium" else self.drag)([(x, y)], hold=1.0)
+        (self.touch if self.engine == "chromium" and self.has_touch else self.drag)([(x, y)], hold=1.0)
 
     def cmd_swipe(self, a):
         x1, y1, x2, y2 = numbers(a[:4])
         steps = [(x1 + (x2 - x1) * i / 12, y1 + (y2 - y1) * i / 12) for i in range(13)]
-        if self.engine == "chromium":
+        if not self.has_touch:
+            self.drag(steps)
+        elif self.engine == "chromium":
             self.touch(steps)
         elif self.page.evaluate(PAN_JS, [x1, y1, x1 - x2, y1 - y2]) != "scrolled":
             self.drag(steps)  # the page handles the finger itself (touch-action), or nothing scrolls there
@@ -239,7 +246,7 @@ class Browser:
             cdp = self.context.new_cdp_session(p)
             cdp.send(
                 "Input.synthesizeScrollGesture",
-                {"x": x, "y": y, "yDistance": -dy, "gestureSourceType": "touch", "speed": 1200},
+                {"x": x, "y": y, "yDistance": -dy, "gestureSourceType": "touch" if self.has_touch else "mouse", "speed": 1200},
             )
             cdp.detach()
         elif p.evaluate(PAN_JS, [w // 2, h // 2, 0, dy]) == "blocked":  # WebKit: no touch scroll in Playwright
