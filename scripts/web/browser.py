@@ -160,8 +160,16 @@ class Browser:
         page.on("console", lambda m: m.type == "error" and self.note(f"console error: {m.text}"))
         page.on("response", lambda r: r.status >= 400 and self.note(f"HTTP {r.status} {r.url}"))
         page.on("requestfailed", self._failed)
+        # Native confirm()/alert(): Playwright cancels them by default, so an admin could never
+        # confirm "Record payout as sent" (nadia, Grabsty round 3). Accept, and tell the agent what was asked.
+        page.on("dialog", self._dialog)
         if opened:
             self.note("a new tab opened (back closes it)")
+
+    def _dialog(self, dialog):
+        self.note(f"browser dialog ({dialog.type}): {dialog.message!r} -> accepted (OK)")
+        with contextlib.suppress(Exception):
+            dialog.accept()
 
     def _failed(self, request):
         # A load the page or a navigation cancelled is not a failure; nor is a host blocked on purpose
